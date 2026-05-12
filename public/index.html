@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLC Studio Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-base:#0d1117;--bg-panel:#161b22;--bg-panel2:#1c2128;--bg-hover:#21262d;
+  --bg-selected:#1f3244;--border:#30363d;--border-light:#21262d;
+  --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#484f58;
+  --accent-blue:#58a6ff;--accent-green:#3fb950;--accent-amber:#d29922;
+  --accent-red:#f85149;--accent-purple:#a371f7;--accent-teal:#39d353;
+  --font-ui:'IBM Plex Sans',sans-serif;--font-code:'JetBrains Mono',monospace;
+}
+body{font-family:var(--font-ui);background:var(--bg-base);color:var(--text-primary);height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+
+/* ── AUTH ── */
+#authScreen{position:fixed;inset:0;background:var(--bg-base);display:flex;align-items:center;justify-content:center;z-index:1000}
+.auth-box{background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:32px;width:360px}
+.auth-logo{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--accent-blue);margin-bottom:24px}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px}
+.auth-tab{flex:1;padding:8px;text-align:center;cursor:pointer;font-size:12px;color:var(--text-muted);border-bottom:2px solid transparent;transition:all 0.15s}
+.auth-tab.active{color:var(--accent-blue);border-bottom-color:var(--accent-blue)}
+.auth-field{margin-bottom:12px}
+.auth-field label{display:block;font-size:11px;color:var(--text-secondary);margin-bottom:4px}
+.auth-field input,.auth-field select{width:100%;padding:8px 10px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-family:var(--font-ui);font-size:13px;outline:none}
+.auth-field input:focus{border-color:var(--accent-blue)}
+.auth-btn{width:100%;padding:9px;background:var(--accent-blue);color:#fff;border:none;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;margin-top:4px}
+.auth-btn:hover{opacity:0.9}
+.auth-error{color:var(--accent-red);font-size:11px;margin-top:8px;text-align:center}
+
+/* ── DASHBOARD ── */
+#dashScreen{position:fixed;inset:0;background:var(--bg-base);z-index:999;display:none;flex-direction:column}
+.dash-header{background:var(--bg-panel);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:12px}
+.dash-logo{font-size:14px;font-weight:600;color:var(--accent-blue)}
+.dash-user{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-secondary)}
+.dash-btn{padding:6px 14px;border:1px solid var(--border);border-radius:4px;background:transparent;color:var(--text-primary);font-size:12px;cursor:pointer;font-family:var(--font-ui);transition:background 0.1s}
+.dash-btn:hover{background:var(--bg-hover)}
+.dash-btn.primary{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
+.dash-body{flex:1;overflow-y:auto;padding:24px}
+.dash-section-title{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin-bottom:12px}
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:28px}
+.project-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;padding:16px;cursor:pointer;transition:border-color 0.15s}
+.project-card:hover{border-color:var(--accent-blue)}
+.pc-name{font-size:14px;font-weight:500;margin-bottom:4px}
+.pc-desc{font-size:11px;color:var(--text-muted);margin-bottom:10px}
+.pc-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);font-family:var(--font-code)}
+.new-project-card{background:transparent;border:1px dashed var(--border);border-radius:6px;padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;transition:all 0.15s;min-height:90px}
+.new-project-card:hover{border-color:var(--accent-blue);color:var(--accent-blue)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:2000}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:24px;width:420px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:14px;font-weight:500;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ── DROPDOWN MENUS ── */
+.menu-bar{display:flex;gap:2px}
+.menu-item{position:relative}
+.menu-trigger{padding:3px 8px;font-size:12px;color:var(--text-secondary);border-radius:3px;cursor:pointer;user-select:none}
+.menu-trigger:hover,.menu-trigger.open{background:var(--bg-hover);color:var(--text-primary)}
+.dropdown{position:absolute;top:100%;left:0;background:var(--bg-panel2);border:1px solid var(--border);border-radius:4px;min-width:180px;z-index:500;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.dropdown.open{display:block}
+.dd-item{padding:6px 14px;font-size:12px;color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dd-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.dd-item.danger:hover{background:rgba(248,81,73,0.1);color:var(--accent-red)}
+.dd-sep{height:1px;background:var(--border);margin:3px 0}
+.dd-shortcut{font-family:var(--font-code);font-size:10px;color:var(--text-muted)}
+
+/* ── EDITOR ── */
+#editorScreen{display:none;flex-direction:column;flex:1}
+#editorScreen.active{display:flex}
+.titlebar{height:32px;background:#010409;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0}
+.titlebar-logo{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent-blue);cursor:pointer}
+.toolbar{height:44px;background:var(--bg-panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 8px;gap:2px;flex-shrink:0}
+.tb-sep{width:1px;height:24px;background:var(--border);margin:0 4px}
+.tb-btn{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:11px;color:var(--text-secondary);transition:background 0.1s,color 0.1s;white-space:nowrap;border:none;background:transparent;font-family:var(--font-ui)}
+.tb-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.tb-btn.active,.tb-btn.on{color:var(--accent-green)}
+.tb-btn.blue{color:var(--accent-blue)}
+.tb-btn svg{width:14px;height:14px;flex-shrink:0}
+.tb-label{font-size:10px;color:var(--text-muted);padding:0 4px;text-transform:uppercase;letter-spacing:0.8px}
+.main-layout{flex:1;display:flex;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{width:220px;background:var(--bg-panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-tabs{display:flex;border-bottom:1px solid var(--border);background:#010409}
+.stab{flex:1;padding:6px 2px;text-align:center;font-size:10px;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s}
+.stab.active{color:var(--accent-blue);border-bottom-color:var(--accent-blue)}
+.sidebar-content{flex:1;overflow-y:auto;padding:4px 0}
+.sidebar-content::-webkit-scrollbar{width:4px}
+.sidebar-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tree-item{display:flex;align-items:center;gap:5px;padding:4px 10px 4px 16px;font-size:11px;color:var(--text-secondary);cursor:pointer;transition:background 0.1s}
+.tree-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.tree-item.active{background:var(--bg-selected);color:var(--accent-blue)}
+.tree-badge{margin-left:auto;font-size:9px;padding:1px 5px;border-radius:8px;background:var(--bg-hover);color:var(--text-muted)}
+.tree-badge.green{background:rgba(63,185,80,0.15);color:var(--accent-green)}
+.tree-badge.red{background:rgba(248,81,73,0.15);color:var(--accent-red)}
+.tree-section-title{padding:8px 10px 3px;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted)}
+
+/* ── EDITOR AREA ── */
+.editor-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.editor-tabs{display:flex;background:var(--bg-panel);border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0}
+.editor-tabs::-webkit-scrollbar{display:none}
+.etab{display:flex;align-items:center;gap:6px;padding:7px 14px;font-size:11px;color:var(--text-secondary);cursor:pointer;border-right:1px solid var(--border);border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.1s;min-width:120px}
+.etab:hover{color:var(--text-primary);background:var(--bg-hover)}
+.etab.active{color:var(--text-primary);border-bottom-color:var(--accent-blue);background:var(--bg-base)}
+
+/* ── LADDER ── */
+.ladder-editor{flex:1;overflow:auto;padding:20px;background:#0a0f15;display:none}
+.ladder-editor.active{display:block}
+.ladder-editor::-webkit-scrollbar{width:8px;height:8px}
+.ladder-editor::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.rung{display:flex;align-items:flex-start;margin-bottom:28px}
+.rung-number{width:30px;font-size:10px;font-family:var(--font-code);color:var(--text-muted);flex-shrink:0;text-align:right;margin-right:8px;padding-top:20px;user-select:none}
+.rung-body{flex:1;display:flex;align-items:stretch}
+.power-rail{width:5px;background:var(--border);border-radius:2px;flex-shrink:0;min-height:60px;transition:background 0.3s}
+.power-rail.energized{background:var(--accent-green);box-shadow:0 0 6px rgba(63,185,80,0.3)}
+.rung-inner{flex:1;display:flex;flex-direction:column}
+.rung-comment{font-size:10px;color:var(--text-muted);font-family:var(--font-code);padding:3px 8px 2px}
+.rung-row{display:flex;align-items:center;min-height:60px;position:relative}
+.branch-group{display:flex;flex-direction:column;position:relative;border-left:2px solid var(--border);border-right:2px solid var(--border);margin:0 4px;padding:4px 0}
+.branch-group.energized{border-color:var(--accent-blue)}
+.branch-row{display:flex;align-items:center;padding:2px 0}
+.rung-wire{height:2px;background:var(--border);transition:background 0.3s;flex-shrink:0}
+.rung-wire.energized{background:var(--accent-blue)}
+.rung-wire.flex{flex:1;min-width:12px}
+.ld-element{display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:0 3px;position:relative}
+.ld-element:hover{filter:brightness(1.2)}
+.ld-element.selected{outline:1px dashed rgba(88,166,255,0.6);outline-offset:3px;border-radius:3px}
+.el-tag{font-family:var(--font-code);font-size:9px;color:var(--text-secondary);margin-bottom:2px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.el-body{display:flex;align-items:center}
+.el-label{font-family:var(--font-code);font-size:9px;color:var(--text-muted);margin-top:2px;text-align:center}
+.el-wire{width:10px;height:2px;background:var(--border);transition:background 0.3s}
+.el-wire.e{background:var(--accent-blue)}
+.fb-block{border:1.5px solid var(--border);border-radius:4px;background:var(--bg-panel2);padding:5px 9px;min-width:88px;font-family:var(--font-code);font-size:9px}
+.fb-title{font-size:10px;font-weight:600;text-align:center;margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.fb-title.ton{color:var(--accent-amber);border-bottom-color:rgba(210,153,34,0.3)}
+.fb-title.tof{color:var(--accent-purple);border-bottom-color:rgba(163,113,247,0.3)}
+.fb-title.ctu{color:var(--accent-teal);border-bottom-color:rgba(57,211,83,0.3)}
+.fb-title.ctd{color:var(--accent-red);border-bottom-color:rgba(248,81,73,0.3)}
+.fb-title.cmp{color:var(--accent-blue);border-bottom-color:rgba(88,166,255,0.3)}
+.fb-row{display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.fb-pin{color:var(--text-muted);font-size:8px}
+.fb-val{color:var(--text-secondary);font-size:9px}
+.fb-bar{margin-top:3px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.fb-bar-fill{height:100%;transition:width 0.5s}
+
+/* ── TAG TABLE ── */
+.tag-editor{flex:1;overflow:hidden;display:none;flex-direction:column}
+.tag-editor.active{display:flex}
+.tag-toolbar{padding:6px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);background:var(--bg-panel);flex-shrink:0}
+.tag-toolbar input{padding:4px 10px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-family:var(--font-code);font-size:11px;width:200px;outline:none}
+.tag-toolbar input:focus{border-color:var(--accent-blue)}
+.tag-table-wrap{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--font-code)}
+thead tr{background:var(--bg-panel);position:sticky;top:0;z-index:10}
+th{padding:7px 12px;text-align:left;color:var(--text-muted);font-weight:500;border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
+tbody tr{border-bottom:1px solid var(--border-light);cursor:pointer}
+tbody tr:hover{background:var(--bg-hover)}
+td{padding:6px 12px;color:var(--text-secondary)}
+.tname{color:var(--text-primary)}
+.ttype{color:var(--accent-purple)}
+.tval{color:var(--accent-blue);font-weight:500}
+.tscope{font-size:9px;padding:1px 6px;border-radius:8px}
+.scope-global{background:rgba(88,166,255,0.15);color:var(--accent-blue)}
+.scope-local{background:rgba(163,113,247,0.15);color:var(--accent-purple)}
+.scope-io{background:rgba(63,185,80,0.15);color:var(--accent-green)}
+
+/* ── MODBUS PANEL ── */
+.modbus-editor{flex:1;overflow:auto;display:none;flex-direction:column;padding:16px;gap:12px;background:#0a0f15}
+.modbus-editor.active{display:flex}
+.mb-section{background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.mb-section-header{padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);font-size:12px;font-weight:500}
+.mb-section-body{padding:12px 14px}
+.mb-device{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border-light);font-size:11px;font-family:var(--font-code)}
+.mb-device:last-child{border-bottom:none}
+.mb-led{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--border)}
+.mb-led.on{background:var(--accent-green);box-shadow:0 0 4px rgba(63,185,80,0.5)}
+.mb-led.err{background:var(--accent-red)}
+.mb-device-name{color:var(--text-primary);min-width:120px}
+.mb-device-host{color:var(--text-muted);flex:1}
+.mb-connect-btn{padding:3px 10px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--text-secondary);font-size:10px;cursor:pointer;font-family:var(--font-ui);transition:all 0.1s}
+.mb-connect-btn:hover{border-color:var(--accent-green);color:var(--accent-green)}
+.mb-connect-btn.connected{border-color:var(--accent-red);color:var(--accent-red)}
+.mb-connect-btn.connected:hover{background:rgba(248,81,73,0.1)}
+.mb-read-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mb-read-box{background:var(--bg-panel2);border:1px solid var(--border);border-radius:4px;padding:10px}
+.mb-read-title{font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:8px}
+.mb-read-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-family:var(--font-code);font-size:11px}
+.mb-addr{color:var(--text-muted);width:40px;font-size:10px}
+.mb-coil-led{width:12px;height:12px;border-radius:2px;background:var(--border);border:1px solid var(--border);flex-shrink:0;cursor:pointer;transition:all 0.2s}
+.mb-coil-led.on{background:var(--accent-green);border-color:var(--accent-green)}
+.mb-reg-val{color:var(--accent-blue);min-width:50px}
+.mb-input-row{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.mb-input-row label{font-size:10px;color:var(--text-muted);min-width:60px}
+.mb-input-row input{flex:1;padding:4px 8px;background:var(--bg-base);border:1px solid var(--border);border-radius:3px;color:var(--text-primary);font-family:var(--font-code);font-size:11px;outline:none}
+.mb-input-row input:focus{border-color:var(--accent-blue)}
+.mb-action-btn{padding:5px 12px;background:var(--accent-blue);color:#fff;border:none;border-radius:3px;font-size:11px;cursor:pointer;font-family:var(--font-ui)}
+.mb-action-btn:hover{opacity:0.85}
+.mb-action-btn.danger{background:var(--accent-red)}
+
+/* ── RIGHT PANEL ── */
+.right-panel{width:210px;background:var(--bg-panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.rpanel-content{padding:10px}
+.prop-section{margin-bottom:14px}
+.prop-title{font-size:9px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--border-light)}
+.prop-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.prop-label{font-size:11px;color:var(--text-secondary)}
+.prop-val{font-family:var(--font-code);font-size:11px}
+.prop-input{background:var(--bg-base);border:1px solid var(--border);border-radius:3px;color:var(--text-primary);font-family:var(--font-code);font-size:11px;padding:3px 7px;width:108px;outline:none}
+.prop-input:focus{border-color:var(--accent-blue)}
+.instr-palette{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.instr-btn{padding:5px 4px;background:var(--bg-panel2);border:1px solid var(--border);border-radius:3px;font-size:10px;font-family:var(--font-code);cursor:pointer;color:var(--text-secondary);text-align:center;transition:all 0.1s}
+.instr-btn:hover{border-color:var(--accent-blue);color:var(--text-primary);background:var(--bg-selected)}
+.instr-btn.contact{color:var(--accent-blue)}
+.instr-btn.coil{color:var(--accent-green)}
+.instr-btn.timer{color:var(--accent-amber)}
+.instr-btn.counter{color:var(--accent-teal)}
+.instr-btn.compare{color:var(--accent-purple)}
+
+/* ── OUTPUT ── */
+.output-panel{height:130px;background:var(--bg-panel);border-top:1px solid var(--border);flex-shrink:0}
+.output-tabs{display:flex;border-bottom:1px solid var(--border);background:#010409}
+.otab{padding:5px 12px;font-size:11px;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent}
+.otab.active{color:var(--text-primary);border-bottom-color:var(--accent-blue)}
+.output-content{padding:5px 12px;font-family:var(--font-code);font-size:11px;height:95px;overflow-y:auto}
+.output-content::-webkit-scrollbar{width:4px}
+.output-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.log-line{display:flex;gap:10px;padding:1px 0;line-height:1.5}
+.log-time{color:var(--text-muted);width:68px;flex-shrink:0}
+.log-level{width:52px;flex-shrink:0}
+.log-info .log-level{color:var(--accent-blue)}
+.log-warn .log-level{color:var(--accent-amber)}
+.log-ok .log-level,.log-ok .log-msg{color:var(--accent-green)}
+.log-err .log-level{color:var(--accent-red)}
+.log-msg{color:var(--text-secondary)}
+
+/* ── STATUSBAR ── */
+.statusbar{height:24px;background:#0d419d;display:flex;align-items:center;padding:0 10px;gap:12px;font-size:10px;flex-shrink:0;color:rgba(255,255,255,0.85)}
+.statusbar.run{background:#1a7f37}
+.statusbar.fault{background:#6e1a1a}
+.sb-sep{width:1px;height:14px;background:rgba(255,255,255,0.2)}
+.sb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.save-ind{font-size:10px;font-family:var(--font-code);padding:1px 8px;border-radius:3px}
+.save-ind.saved{color:var(--accent-green)}
+.save-ind.unsaved{color:var(--accent-amber)}
+.save-ind.saving{color:var(--accent-blue)}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="8" height="8" rx="1"/><rect x="14" y="3" width="8" height="8" rx="1"/>
+        <rect x="2" y="13" width="8" height="8" rx="1"/><rect x="14" y="13" width="8" height="8" rx="1"/>
+        <line x1="10" y1="7" x2="14" y2="7"/><line x1="10" y1="17" x2="14" y2="17"/>
+        <line x1="7" y1="11" x2="7" y2="13"/><line x1="17" y1="11" x2="17" y2="13"/>
+      </svg>
+      PLC Studio Pro
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Create Account</div>
+    </div>
+    <div id="loginForm">
+      <div class="auth-field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@company.com" onkeydown="if(event.key==='Enter')login()"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="auth-btn" onclick="login()">Sign In</button>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="auth-field"><label>Full Name</label><input type="text" id="regName" placeholder="John Smith"></div>
+      <div class="auth-field"><label>Email</label><input type="email" id="regEmail" placeholder="you@company.com"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="regPassword" placeholder="Min 6 characters"></div>
+      <button class="auth-btn" onclick="register()">Create Account</button>
+    </div>
+    <div class="auth-error" id="authError"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashScreen">
+  <div class="dash-header">
+    <div class="dash-logo">⬡ PLC Studio Pro</div>
+    <button class="dash-btn" onclick="showNewProjectModal()">+ New Project</button>
+    <div class="dash-user">
+      <span id="dashUserName"></span>
+      <button class="dash-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="dash-body">
+    <div class="dash-section-title">Your Projects</div>
+    <div class="projects-grid" id="projectsGrid"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="newProjectModal">
+  <div class="modal-box">
+    <div class="modal-title">New Project</div>
+    <div class="auth-field"><label>Project Name</label><input type="text" id="newProjectName" placeholder="e.g. Line 3 Control System"></div>
+    <div class="auth-field"><label>Description (optional)</label><input type="text" id="newProjectDesc" placeholder="Brief description..."></div>
+    <div class="modal-actions">
+      <button class="dash-btn" onclick="closeModals()">Cancel</button>
+      <button class="dash-btn primary" onclick="createProject()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="inviteModal">
+  <div class="modal-box">
+    <div class="modal-title">Invite Team Member</div>
+    <div class="auth-field"><label>Email Address</label><input type="email" id="inviteEmail" placeholder="colleague@company.com"></div>
+    <div class="auth-field"><label>Role</label>
+      <select id="inviteRole" style="width:100%;padding:7px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:13px;outline:none">
+        <option value="editor">Editor — can view and edit</option>
+        <option value="viewer">Viewer — read only</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="dash-btn" onclick="closeModals()">Cancel</button>
+      <button class="dash-btn primary" onclick="inviteMember()">Invite</button>
+    </div>
+    <div class="auth-error" id="inviteError"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newTagModal">
+  <div class="modal-box">
+    <div class="modal-title">New Tag</div>
+    <div class="auth-field"><label>Name</label><input type="text" id="newTagName" placeholder="Motor_Fwd"></div>
+    <div class="auth-field"><label>Type</label>
+      <select id="newTagType" style="width:100%;padding:7px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:13px;outline:none">
+        <option>BOOL</option><option>DINT</option><option>INT</option><option>REAL</option><option>TON</option><option>CTU</option>
+      </select>
+    </div>
+    <div class="auth-field"><label>Value</label><input type="text" id="newTagValue" placeholder="0"></div>
+    <div class="auth-field"><label>Scope</label>
+      <select id="newTagScope" style="width:100%;padding:7px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:13px;outline:none">
+        <option value="local">Local</option><option value="global">Global</option><option value="io">I/O</option>
+      </select>
+    </div>
+    <div class="auth-field"><label>Description</label><input type="text" id="newTagDesc" placeholder="What does this tag do?"></div>
+    <div class="modal-actions">
+      <button class="dash-btn" onclick="closeModals()">Cancel</button>
+      <button class="dash-btn primary" onclick="createTag()">Create Tag</button>
+    </div>
+    <div class="auth-error" id="tagError"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newDeviceModal">
+  <div class="modal-box">
+    <div class="modal-title">Add Modbus Device</div>
+    <div class="auth-field"><label>Device Name</label><input type="text" id="devName" placeholder="e.g. Conveyor PLC"></div>
+    <div class="auth-field"><label>IP Address / Hostname</label><input type="text" id="devHost" placeholder="192.168.1.100"></div>
+    <div class="auth-field"><label>Port</label><input type="number" id="devPort" value="502"></div>
+    <div class="auth-field"><label>Unit ID (Slave ID)</label><input type="number" id="devUnitId" value="1"></div>
+    <div class="auth-field"><label>Protocol</label>
+      <select id="devProtocol" style="width:100%;padding:7px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:13px;outline:none">
+        <option value="modbus-tcp">Modbus TCP</option>
+        <option value="modbus-rtu-tcp">Modbus RTU over TCP</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="dash-btn" onclick="closeModals()">Cancel</button>
+      <button class="dash-btn primary" onclick="addDevice()">Add Device</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newProgramModal">
+  <div class="modal-box">
+    <div class="modal-title">New Program</div>
+    <div class="auth-field"><label>Program Name</label><input type="text" id="newProgName" placeholder="e.g. SafetyRoutine"></div>
+    <div class="auth-field"><label>Language</label>
+      <select id="newProgLang" style="width:100%;padding:7px;background:var(--bg-base);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:13px;outline:none">
+        <option value="LD">Ladder Diagram (LD)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="dash-btn" onclick="closeModals()">Cancel</button>
+      <button class="dash-btn primary" onclick="createProgram()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="editorScreen">
+  <!-- TITLEBAR -->
+  <div class="titlebar">
+    <div class="titlebar-logo" onclick="goToDashboard()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="8" height="8" rx="1"/><rect x="14" y="3" width="8" height="8" rx="1"/>
+        <rect x="2" y="13" width="8" height="8" rx="1"/><rect x="14" y="13" width="8" height="8" rx="1"/>
+      </svg>
+      PLC Studio Pro
+    </div>
+    <span style="color:var(--text-muted);font-size:11px;margin:0 2px">›</span>
+    <span id="projectNameLabel" style="font-size:12px;color:var(--text-secondary)"></span>
+    <div class="menu-bar" style="margin-left:10px">
+      <!-- FILE MENU -->
+      <div class="menu-item">
+        <div class="menu-trigger" onclick="toggleMenu('menuFile')">File</div>
+        <div class="dropdown" id="menuFile">
+          <div class="dd-item" onclick="saveCurrentProgram();closeMenus()">Save Program<span class="dd-shortcut">Ctrl+S</span></div>
+          <div class="dd-item" onclick="document.getElementById('newProgramModal').classList.add('open');closeMenus()">New Program</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="exportProject();closeMenus()">Export Project JSON</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="goToDashboard();closeMenus()">Back to Dashboard</div>
+          <div class="dd-item danger" onclick="logout();closeMenus()">Sign Out</div>
+        </div>
+      </div>
+      <!-- EDIT MENU -->
+      <div class="menu-item">
+        <div class="menu-trigger" onclick="toggleMenu('menuEdit')">Edit</div>
+        <div class="dropdown" id="menuEdit">
+          <div class="dd-item" onclick="addRung();closeMenus()">Add Rung<span class="dd-shortcut">Ctrl+Enter</span></div>
+          <div class="dd-item" onclick="deleteSelectedRung();closeMenus()">Delete Selected Rung<span class="dd-shortcut">Del</span></div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="addBranchToRung();closeMenus()">Add Branch to Rung</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="insertInstruction('XIC');closeMenus()">Insert XIC Contact</div>
+          <div class="dd-item" onclick="insertInstruction('XIO');closeMenus()">Insert XIO Contact</div>
+          <div class="dd-item" onclick="insertInstruction('OTE');closeMenus()">Insert OTE Coil</div>
+          <div class="dd-item" onclick="insertInstruction('TON');closeMenus()">Insert TON Timer</div>
+          <div class="dd-item" onclick="insertInstruction('CTU');closeMenus()">Insert CTU Counter</div>
+        </div>
+      </div>
+      <!-- VIEW MENU -->
+      <div class="menu-item">
+        <div class="menu-trigger" onclick="toggleMenu('menuView')">View</div>
+        <div class="dropdown" id="menuView">
+          <div class="dd-item" onclick="showLadderEditor();closeMenus()">Ladder Editor</div>
+          <div class="dd-item" onclick="showTagEditor();closeMenus()">Tag Database</div>
+          <div class="dd-item" onclick="showModbusEditor();closeMenus()">Modbus / I/O Monitor</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="toggleRungNumbers();closeMenus()">Toggle Rung Numbers</div>
+          <div class="dd-item" onclick="toggleComments();closeMenus()">Toggle Comments</div>
+        </div>
+      </div>
+      <!-- CONTROLLER MENU -->
+      <div class="menu-item">
+        <div class="menu-trigger" onclick="toggleMenu('menuCtrl')">Controller</div>
+        <div class="dropdown" id="menuCtrl">
+          <div class="dd-item" onclick="setMode('run');closeMenus()">▶ Run Mode</div>
+          <div class="dd-item" onclick="setMode('program');closeMenus()">⬛ Program Mode</div>
+          <div class="dd-item" onclick="setMode('test');closeMenus()">⚙ Test Mode</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="showModbusEditor();closeMenus()">Manage PLC Devices</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item danger" onclick="faultReset();closeMenus()">Fault Reset</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <span class="save-ind saved" id="saveIndicator">● Saved</span>
+      <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-code)" id="ctrlInfo">1756-L85E · 192.168.1.10</span>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <span class="tb-label">Ctrl</span>
+    <button class="tb-btn on" id="btnRun" onclick="setMode('run')">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3l9 5-9 5V3z"/></svg><span id="modeLabel">Run</span>
+    </button>
+    <button class="tb-btn" id="btnProg" onclick="setMode('program')">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1"/></svg>Program
+    </button>
+    <div class="tb-sep"></div>
+    <span class="tb-label">Program</span>
+    <button class="tb-btn blue" onclick="saveCurrentProgram()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l3 3v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><rect x="5" y="9" width="6" height="5"/><rect x="5" y="2" width="4" height="3"/></svg>Save
+    </button>
+    <button class="tb-btn" onclick="addRung()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>Rung
+    </button>
+    <button class="tb-btn" onclick="addBranchToRung()">Branch</button>
+    <div class="tb-sep"></div>
+    <span class="tb-label">Insert</span>
+    <button class="tb-btn instr-btn contact" onclick="insertInstruction('XIC')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">XIC</button>
+    <button class="tb-btn instr-btn contact" onclick="insertInstruction('XIO')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">XIO</button>
+    <button class="tb-btn instr-btn coil" onclick="insertInstruction('OTE')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">OTE</button>
+    <button class="tb-btn instr-btn coil" onclick="insertInstruction('OTL')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">OTL</button>
+    <button class="tb-btn instr-btn timer" onclick="insertInstruction('TON')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">TON</button>
+    <button class="tb-btn instr-btn timer" onclick="insertInstruction('TOF')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">TOF</button>
+    <button class="tb-btn instr-btn counter" onclick="insertInstruction('CTU')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">CTU</button>
+    <button class="tb-btn instr-btn counter" onclick="insertInstruction('CTD')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">CTD</button>
+    <button class="tb-btn instr-btn compare" onclick="insertInstruction('EQU')" style="padding:4px 7px;border:1px solid var(--border);border-radius:3px">EQU</button>
+    <div style="margin-left:auto;font-family:var(--font-code);font-size:10px;color:var(--text-muted)">
+      Scan:<span id="scanTime" style="color:var(--accent-blue);margin-left:3px">—</span>ms
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-tabs">
+        <div class="stab active" onclick="showSideTab(this,'proj')">PROJ</div>
+        <div class="stab" onclick="showSideTab(this,'io')">I/O</div>
+        <div class="stab" onclick="showSideTab(this,'mb')">MODBUS</div>
+      </div>
+
+      <div class="sidebar-content" id="side-proj">
+        <div class="tree-section-title">Programs</div>
+        <div id="programList"></div>
+        <div style="padding:3px 10px">
+          <div class="tree-item" style="color:var(--text-muted)" onclick="document.getElementById('newProgramModal').classList.add('open')">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg> Add Program
+          </div>
+        </div>
+        <div class="tree-section-title" style="margin-top:6px">Tags</div>
+        <div class="tree-item" onclick="showTagEditor()">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="5" y1="10" x2="9" y2="10"/></svg>
+          Controller Tags <span class="tree-badge" id="tagBadge">0</span>
+        </div>
+        <div class="tree-section-title" style="margin-top:6px">Team</div>
+        <div id="teamList"></div>
+        <div class="tree-item" style="color:var(--text-muted)" onclick="document.getElementById('inviteModal').classList.add('open')">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg> Invite Member
+        </div>
+      </div>
+
+      <div class="sidebar-content" id="side-io" style="display:none">
+        <div class="tree-section-title">Digital Inputs</div>
+        <div id="ioInputList"></div>
+        <div class="tree-section-title" style="margin-top:6px">Digital Outputs</div>
+        <div id="ioOutputList"></div>
+        <div class="tree-section-title" style="margin-top:6px">Modbus Devices</div>
+        <div id="ioDeviceList"></div>
+      </div>
+
+      <div class="sidebar-content" id="side-mb" style="display:none">
+        <div class="tree-section-title">Devices</div>
+        <div id="mbDeviceList"></div>
+        <div class="tree-item" style="color:var(--text-muted)" onclick="document.getElementById('newDeviceModal').classList.add('open')">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg> Add Device
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITOR AREA -->
+    <div class="editor-area">
+      <div class="editor-tabs" id="editorTabs"></div>
+
+      <!-- LADDER -->
+      <div class="ladder-editor active" id="ladderEditor" onclick="handleEditorClick(event)">
+        <div id="rungContainer"></div>
+        <button onclick="addRung()" style="margin-top:8px;padding:6px 14px;background:transparent;border:1px dashed var(--border);border-radius:4px;color:var(--text-muted);font-size:11px;cursor:pointer;font-family:var(--font-ui)">+ Add Rung</button>
+      </div>
+
+      <!-- TAGS -->
+      <div class="tag-editor" id="tagEditor">
+        <div class="tag-toolbar">
+          <input type="text" placeholder="Search tags..." oninput="filterTags(this.value)">
+          <button class="tb-btn" onclick="document.getElementById('newTagModal').classList.add('open')">+ New Tag</button>
+        </div>
+        <div class="tag-table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Scope</th><th>Description</th><th></th></tr></thead>
+            <tbody id="tagTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MODBUS -->
+      <div class="modbus-editor" id="modbusEditor">
+        <div class="mb-section">
+          <div class="mb-section-header">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="14" height="8" rx="1"/><line x1="4" y1="4" x2="4" y2="12"/><line x1="8" y1="4" x2="8" y2="12"/></svg>
+            PLC Devices (Modbus TCP)
+            <button class="mb-action-btn" style="margin-left:auto;padding:4px 10px" onclick="document.getElementById('newDeviceModal').classList.add('open')">+ Add Device</button>
+          </div>
+          <div id="deviceListFull"></div>
+        </div>
+        <div class="mb-section" id="mbReadSection" style="display:none">
+          <div class="mb-section-header">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><line x1="8" y1="5" x2="8" y2="8"/><circle cx="8" cy="11" r="0.5" fill="currentColor"/></svg>
+            Live I/O Monitor — <span id="mbActiveDeviceName" style="color:var(--accent-blue)">—</span>
+            <button class="mb-action-btn" style="margin-left:auto;padding:4px 10px;background:var(--accent-green)" onclick="startScan()">▶ Start Scan</button>
+            <button class="mb-action-btn danger" style="padding:4px 10px;margin-left:6px" onclick="stopScan()">⬛ Stop</button>
+          </div>
+          <div style="padding:12px 14px">
+            <div class="mb-read-panel">
+              <div class="mb-read-box">
+                <div class="mb-read-title">Coils (Outputs) — FC01</div>
+                <div id="coilReadout"></div>
+              </div>
+              <div class="mb-read-box">
+                <div class="mb-read-title">Holding Registers — FC03</div>
+                <div id="regReadout"></div>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="mb-read-box">
+                <div class="mb-read-title">Write Coil (FC05)</div>
+                <div class="mb-input-row"><label>Address</label><input type="number" id="writeCoilAddr" value="0" min="0"></div>
+                <div class="mb-input-row"><label>Value</label>
+                  <select id="writeCoilVal" style="flex:1;padding:4px 8px;background:var(--bg-base);border:1px solid var(--border);border-radius:3px;color:var(--text-primary);font-size:11px;outline:none">
+                    <option value="1">TRUE (1)</option><option value="0">FALSE (0)</option>
+                  </select>
+                </div>
+                <button class="mb-action-btn" onclick="writeCoil()">Write Coil</button>
+              </div>
+              <div class="mb-read-box">
+                <div class="mb-read-title">Write Register (FC06)</div>
+                <div class="mb-input-row"><label>Address</label><input type="number" id="writeRegAddr" value="0" min="0"></div>
+                <div class="mb-input-row"><label>Value</label><input type="number" id="writeRegVal" value="0"></div>
+                <button class="mb-action-btn" onclick="writeRegister()">Write Register</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="rpanel-content">
+        <div class="prop-section">
+          <div class="prop-title">Selected Element</div>
+          <div class="prop-row"><span class="prop-label">Type</span><span class="prop-val" id="elType" style="color:var(--accent-blue)">—</span></div>
+          <div class="prop-row"><span class="prop-label">Tag</span><input class="prop-input" id="elTag" value="—" onchange="updateSelectedTag()"></div>
+          <div class="prop-row"><span class="prop-label">State</span><span class="prop-val" id="elState">—</span></div>
+        </div>
+        <div class="prop-section" id="timerProps" style="display:none">
+          <div class="prop-title">Timer / Counter</div>
+          <div class="prop-row"><span class="prop-label">Preset</span><input class="prop-input" id="elPreset" value="5000" onchange="updateSelectedPreset()"></div>
+          <div class="prop-row"><span class="prop-label">Accum</span><span class="prop-val" id="elAccum" style="color:var(--accent-amber)">0</span></div>
+        </div>
+        <div class="prop-section">
+          <div class="prop-title">Rung</div>
+          <div class="prop-row"><span class="prop-label">Number</span><span class="prop-val" id="rungNum">—</span></div>
+          <div class="prop-row"><span class="prop-label">Comment</span><input class="prop-input" id="rungComment" value="" onchange="updateRungComment()"></div>
+          <div class="prop-row"><span class="prop-label">Energized</span><span class="prop-val" id="rungEnergized">—</span></div>
+        </div>
+        <div class="prop-section">
+          <div class="prop-title">Project</div>
+          <div class="prop-row"><span class="prop-label">Programs</span><span class="prop-val" id="infoProg">0</span></div>
+          <div class="prop-row"><span class="prop-label">Tags</span><span class="prop-val" id="infoTags">0</span></div>
+          <div class="prop-row"><span class="prop-label">Rungs</span><span class="prop-val" id="infoRungs">0</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-panel">
+    <div class="output-tabs">
+      <div class="otab active">Output</div>
+      <div class="otab">Diagnostics</div>
+    </div>
+    <div class="output-content" id="outputLog"></div>
+  </div>
+
+  <!-- STATUSBAR -->
+  <div class="statusbar run" id="statusBar">
+    <span id="sbMode">RUN</span>
+    <div class="sb-sep"></div>
+    <span id="sbProject">—</span>
+    <div class="sb-sep"></div>
+    <span id="sbProgram">—</span>
+    <div class="sb-right">
+      <span id="sbDevices" style="color:rgba(255,255,255,0.6)">No devices</span>
+      <div class="sb-sep"></div>
+      <span id="sbUser"></span>
+      <div class="sb-sep"></div>
+      <span id="clockDisplay"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────
+const API = '';
+let token = localStorage.getItem('plc_token');
+let currentUser = JSON.parse(localStorage.getItem('plc_user') || 'null');
+let currentProject = null;
+let currentProgram = null;
+let rungs = [];
+let allTags = [];
+let allDevices = [];
+let isDirty = false;
+let controllerMode = 'run';
+let selectedRungIdx = null;
+let selectedElIdx = null;
+let showRungNums = true;
+let showComments = true;
+let scanInterval = null;
+let activeDeviceId = null;
+
+// ─── API ──────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + '/api' + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ─── MENUS ────────────────────────────────────────────
+function toggleMenu(id) {
+  const wasOpen = document.getElementById(id).classList.contains('open');
+  closeMenus();
+  if (!wasOpen) {
+    document.getElementById(id).classList.add('open');
+    document.getElementById(id).previousElementSibling.classList.add('open');
+  }
+}
+function closeMenus() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.menu-trigger').forEach(t => t.classList.remove('open'));
+}
+document.addEventListener('click', e => { if (!e.target.closest('.menu-item')) closeMenus(); });
+
+// ─── AUTH ─────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0)===(tab==='login')));
+  document.getElementById('loginForm').style.display = tab==='login'?'':'none';
+  document.getElementById('registerForm').style.display = tab==='register'?'':'none';
+  document.getElementById('authError').textContent = '';
+}
+async function login() {
+  try {
+    const data = await api('POST', '/auth/login', { email: document.getElementById('loginEmail').value, password: document.getElementById('loginPassword').value });
+    setAuth(data);
+  } catch(e) { document.getElementById('authError').textContent = e.message; }
+}
+async function register() {
+  try {
+    const data = await api('POST', '/auth/register', { name: document.getElementById('regName').value, email: document.getElementById('regEmail').value, password: document.getElementById('regPassword').value });
+    setAuth(data);
+  } catch(e) { document.getElementById('authError').textContent = e.message; }
+}
+function setAuth(data) {
+  token = data.token; currentUser = data.user;
+  localStorage.setItem('plc_token', token);
+  localStorage.setItem('plc_user', JSON.stringify(currentUser));
+  showDashboard();
+}
+function logout() {
+  token = null; currentUser = null;
+  localStorage.removeItem('plc_token'); localStorage.removeItem('plc_user');
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('dashScreen').style.display = 'none';
+  document.getElementById('editorScreen').classList.remove('active');
+}
+
+// ─── DASHBOARD ────────────────────────────────────────
+async function showDashboard() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('editorScreen').classList.remove('active');
+  document.getElementById('dashScreen').style.display = 'flex';
+  document.getElementById('dashUserName').textContent = currentUser?.name || '';
+  await loadProjects();
+}
+async function loadProjects() {
+  try {
+    const data = await api('GET', '/projects');
+    const grid = document.getElementById('projectsGrid');
+    grid.innerHTML = '';
+    const all = [...(data.owned||[]), ...(data.shared||[])];
+    if (!all.length) grid.innerHTML = '<div style="color:var(--text-muted);font-size:12px;grid-column:1/-1;padding:20px 0">No projects yet.</div>';
+    all.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'project-card';
+      card.innerHTML = `<div class="pc-name">${p.name}</div><div class="pc-desc">${p.description||'No description'}</div><div class="pc-meta"><span>Updated ${timeAgo(p.updated_at)}</span><span>${(data.owned||[]).find(o=>o.id===p.id)?'Owner':'Shared'}</span></div>`;
+      card.onclick = () => openProject(p.id);
+      grid.appendChild(card);
+    });
+    const nc = document.createElement('div');
+    nc.className = 'new-project-card';
+    nc.textContent = '+ New Project';
+    nc.onclick = showNewProjectModal;
+    grid.appendChild(nc);
+  } catch(e) { log('err', e.message); }
+}
+function showNewProjectModal() { document.getElementById('newProjectModal').classList.add('open'); document.getElementById('newProjectName').focus(); }
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+async function createProject() {
+  const name = document.getElementById('newProjectName').value.trim();
+  if (!name) return;
+  try {
+    await api('POST', '/projects', { name, description: document.getElementById('newProjectDesc').value });
+    closeModals();
+    document.getElementById('newProjectName').value = '';
+    document.getElementById('newProjectDesc').value = '';
+    await loadProjects();
+  } catch(e) { alert(e.message); }
+}
+
+// ─── OPEN PROJECT ─────────────────────────────────────
+async function openProject(id) {
+  try {
+    const project = await api('GET', `/projects/${id}`);
+    currentProject = project;
+    allTags = project.tags || [];
+    allDevices = project.devices || [];
+    document.getElementById('dashScreen').style.display = 'none';
+    document.getElementById('editorScreen').classList.add('active');
+    document.getElementById('projectNameLabel').textContent = project.name;
+    document.getElementById('sbProject').textContent = project.name;
+    document.getElementById('sbUser').textContent = currentUser?.name || '';
+    document.getElementById('infoProg').textContent = (project.programs||[]).length;
+    document.getElementById('infoTags').textContent = allTags.length;
+    document.getElementById('tagBadge').textContent = allTags.length;
+    renderSidebarPrograms(project.programs||[]);
+    renderTeamList(project.members||[]);
+    renderTagTable(allTags);
+    renderDeviceSidebar();
+    renderDeviceListFull();
+    if ((project.programs||[]).length > 0) await openProgram(project.programs[0]);
+    log('ok', `Opened project: ${project.name}`);
+  } catch(e) { log('err', e.message); }
+}
+function goToDashboard() {
+  if (isDirty && !confirm('Unsaved changes. Leave anyway?')) return;
+  stopScan();
+  showDashboard();
+}
+
+// ─── PROGRAMS ─────────────────────────────────────────
+function renderSidebarPrograms(programs) {
+  const list = document.getElementById('programList');
+  const tabs = document.getElementById('editorTabs');
+  list.innerHTML = ''; tabs.innerHTML = '';
+  programs.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'tree-item' + (currentProgram?.id===p.id?' active':'');
+    item.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="2" y1="5" x2="14" y2="5"/><line x1="2" y1="11" x2="14" y2="11"/><line x1="5" y1="2" x2="5" y2="14"/><line x1="11" y1="2" x2="11" y2="14"/></svg>${p.name}<span class="tree-badge">${p.language}</span>`;
+    item.onclick = () => openProgram(p);
+    list.appendChild(item);
+    const tab = document.createElement('div');
+    tab.className = 'etab' + (currentProgram?.id===p.id?' active':'');
+    tab.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:var(--accent-blue);flex-shrink:0"></span>${p.name}`;
+    tab.onclick = () => openProgram(p);
+    tabs.appendChild(tab);
+  });
+}
+async function openProgram(prog) {
+  try {
+    const full = await api('GET', `/programs/${prog.id}`);
+    currentProgram = full;
+    rungs = Array.isArray(full.content) && full.content.length > 0 ? full.content : [{
+      comment: 'Start Logic', elements: [
+        {type:'contact', subtype:'XIC', tag:'Start_PB', energized:false},
+        {type:'coil', subtype:'OTE', tag:'Output_1', energized:false}
+      ]
+    }];
+    document.getElementById('infoRungs').textContent = rungs.length;
+    renderRungs();
+    showLadderEditor();
+    renderSidebarPrograms(currentProject.programs||[]);
+    log('info', `Opened: ${prog.name} [${prog.language}]`);
+  } catch(e) { log('err', e.message); }
+}
+async function createProgram() {
+  const name = document.getElementById('newProgName').value.trim();
+  const language = document.getElementById('newProgLang').value;
+  if (!name) return;
+  try {
+    const prog = await api('POST', `/projects/${currentProject.id}/programs`, { name, language });
+    currentProject.programs = [...(currentProject.programs||[]), prog];
+    renderSidebarPrograms(currentProject.programs);
+    closeModals();
+    await openProgram(prog);
+    log('ok', `Program created: ${name}`);
+  } catch(e) { alert(e.message); }
+}
+
+// ─── SAVE ─────────────────────────────────────────────
+function markDirty() {
+  isDirty = true;
+  document.getElementById('saveIndicator').textContent = '● Unsaved';
+  document.getElementById('saveIndicator').className = 'save-ind unsaved';
+}
+async function saveCurrentProgram() {
+  if (!currentProgram) return;
+  document.getElementById('saveIndicator').textContent = '↑ Saving...';
+  document.getElementById('saveIndicator').className = 'save-ind saving';
+  try {
+    await api('PUT', `/programs/${currentProgram.id}`, { content: rungs, name: currentProgram.name, language: currentProgram.language });
+    isDirty = false;
+    document.getElementById('saveIndicator').textContent = '● Saved';
+    document.getElementById('saveIndicator').className = 'save-ind saved';
+    log('ok', `Saved: ${currentProgram.name}`);
+  } catch(e) {
+    log('err', 'Save failed: ' + e.message);
+    document.getElementById('saveIndicator').className = 'save-ind unsaved';
+    document.getElementById('saveIndicator').textContent = '● Error';
+  }
+}
+setInterval(() => { if (isDirty) saveCurrentProgram(); }, 30000);
+
+// ─── EXPORT ───────────────────────────────────────────
+function exportProject() {
+  if (!currentProject) return;
+  const data = JSON.stringify({ project: currentProject, rungs, tags: allTags }, null, 2);
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(data);
+  a.download = (currentProject.name || 'project') + '.json';
+  a.click();
+  log('ok', 'Project exported as JSON');
+}
+
+// ─── LADDER RENDER ────────────────────────────────────
+function renderRungs() {
+  const container = document.getElementById('rungContainer');
+  container.innerHTML = '';
+  rungs.forEach((rung, ri) => {
+    const allE = (rung.elements||[]).every(e => e.energized);
+    const div = document.createElement('div');
+    div.className = 'rung';
+    div.dataset.ri = ri;
+    let elementsHTML = buildRowHTML(rung.elements||[], ri, null, allE);
+    let branchesHTML = '';
+    if ((rung.branches||[]).length > 0) {
+      branchesHTML = `<div class="branch-group${allE?' energized':''}">`;
+      rung.branches.forEach((branch, bi) => {
+        branchesHTML += `<div class="branch-row">${buildRowHTML(branch, ri, bi, allE)}</div>`;
+      });
+      branchesHTML += '</div>';
+    }
+    div.innerHTML = `
+      ${showRungNums ? `<div class="rung-number">${String(ri).padStart(4,'0')}</div>` : '<div style="width:8px"></div>'}
+      <div class="rung-body">
+        <div class="power-rail${allE?' energized':''}"></div>
+        <div class="rung-inner">
+          ${showComments && rung.comment ? `<div class="rung-comment">(* ${rung.comment} *)</div>` : ''}
+          <div class="rung-row">
+            <div class="rung-wire${allE?' energized':''}" style="width:8px"></div>
+            ${elementsHTML}
+            ${branchesHTML}
+            <div class="rung-wire${allE?' energized':''} flex"></div>
+          </div>
+        </div>
+        <div class="power-rail${allE?' energized':''}"></div>
+      </div>`;
+    if (ri === selectedRungIdx) div.style.outline = '1px solid rgba(88,166,255,0.3)';
+    container.appendChild(div);
+  });
+  document.getElementById('infoRungs').textContent = rungs.length;
+}
+
+function buildRowHTML(elements, ri, bi, allE) {
+  return elements.map((el, ei) => {
+    const isContact = el.type === 'contact';
+    const isCoil = el.type === 'coil';
+    const isTimer = el.type === 'timer';
+    const isCounter = el.type === 'counter';
+    const isCmp = el.type === 'compare';
+    const e = el.energized;
+    const ec = e ? 'var(--accent-blue)' : 'var(--border)';
+    const gc = e ? 'var(--accent-green)' : 'var(--border)';
+    let body = '';
+
+    if (isContact) {
+      const isNC = el.subtype === 'XIO';
+      body = `<div class="el-wire${e?' e':''}"></div>
+        <div style="display:flex;align-items:center">
+          <div style="width:2px;height:22px;background:${ec};border-radius:1px"></div>
+          <div style="width:14px;height:22px;position:relative">${isNC?`<div style="position:absolute;top:50%;left:0;right:0;height:2px;background:${ec};transform:translateY(-50%)"></div>`:''}</div>
+          <div style="width:2px;height:22px;background:${ec};border-radius:1px"></div>
+        </div>
+        <div class="el-wire${e?' e':''}"></div>`;
+    } else if (isCoil) {
+      const isLatch = el.subtype === 'OTL';
+      const isUnlatch = el.subtype === 'OTU';
+      const sym = isLatch ? '(L)' : isUnlatch ? '(U)' : '( )';
+      body = `<div class="el-wire${e?' e':''}"></div>
+        <div style="width:28px;height:28px;border-radius:50%;border:2px solid ${gc};display:flex;align-items:center;justify-content:center;font-size:8px;color:${gc};font-family:var(--font-code)">${sym}</div>
+        <div class="el-wire${e?' e':''}"></div>`;
+    } else if (isTimer) {
+      const pct = Math.min(100, Math.round((parseInt(el.accum)||0)/(parseInt(el.preset)||5000)*100));
+      const tc = el.subtype==='TOF'?'var(--accent-purple)':'var(--accent-amber)';
+      body = `<div class="el-wire${e?' e':''}"></div>
+        <div class="fb-block" style="border-color:rgba(210,153,34,0.3)">
+          <div class="fb-title ${el.subtype==='TOF'?'tof':'ton'}">${el.subtype||'TON'}</div>
+          <div class="fb-row"><span class="fb-pin">PT</span><span class="fb-val">${el.preset||5000}ms</span></div>
+          <div class="fb-row"><span class="fb-pin">ACC</span><span class="fb-val" style="color:${tc}">${el.accum||0}ms</span></div>
+          <div class="fb-bar"><div class="fb-bar-fill" style="width:${pct}%;background:${tc}"></div></div>
+        </div>
+        <div class="el-wire${e?' e':''}"></div>`;
+    } else if (isCounter) {
+      const cc = el.subtype==='CTD'?'var(--accent-red)':'var(--accent-teal)';
+      body = `<div class="el-wire${e?' e':''}"></div>
+        <div class="fb-block" style="border-color:rgba(57,211,83,0.2)">
+          <div class="fb-title ${el.subtype==='CTD'?'ctd':'ctu'}">${el.subtype||'CTU'}</div>
+          <div class="fb-row"><span class="fb-pin">PV</span><span class="fb-val">${el.preset||100}</span></div>
+          <div class="fb-row"><span class="fb-pin">ACC</span><span class="fb-val" style="color:${cc}">${el.accum||0}</span></div>
+        </div>
+        <div class="el-wire${e?' e':''}"></div>`;
+    } else if (isCmp) {
+      body = `<div class="el-wire${e?' e':''}"></div>
+        <div class="fb-block" style="border-color:rgba(88,166,255,0.2)">
+          <div class="fb-title cmp">${el.subtype||'EQU'}</div>
+          <div class="fb-row"><span class="fb-pin">A</span><span class="fb-val">${el.tag}</span></div>
+          <div class="fb-row"><span class="fb-pin">B</span><span class="fb-val">${el.compareVal||0}</span></div>
+        </div>
+        <div class="el-wire${e?' e':''}"></div>`;
+    }
+
+    const biAttr = bi !== null ? ` data-bi="${bi}"` : '';
+    const isSel = ri===selectedRungIdx && ei===selectedElIdx && bi===null;
+    return `<div class="ld-element${isSel?' selected':''}" data-ri="${ri}" data-ei="${ei}"${biAttr} onclick="selectEl(event,${ri},${ei},${bi===null?'null':bi})">
+      <div class="el-tag">${el.tag||''}</div>
+      <div class="el-body">${body}</div>
+      <div class="el-label">${el.subtype||el.type||''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ADD RUNG ─────────────────────────────────────────
+function addRung() {
+  rungs.push({ comment: '', elements: [
+    {type:'contact', subtype:'XIC', tag:'Tag_Name', energized:false},
+    {type:'coil', subtype:'OTE', tag:'Output', energized:false}
+  ], branches: [] });
+  renderRungs();
+  markDirty();
+  document.getElementById('rungContainer').lastChild?.scrollIntoView({behavior:'smooth'});
+  log('info', `Rung ${rungs.length-1} added`);
+}
+
+function addBranchToRung() {
+  if (selectedRungIdx === null) { log('warn', 'Select a rung first'); return; }
+  if (!rungs[selectedRungIdx].branches) rungs[selectedRungIdx].branches = [];
+  rungs[selectedRungIdx].branches.push([{type:'contact', subtype:'XIC', tag:'Branch_Tag', energized:false}]);
+  renderRungs();
+  markDirty();
+  log('info', 'Branch added to rung ' + selectedRungIdx);
+}
+
+function deleteSelectedRung() {
+  if (selectedRungIdx === null) return;
+  if (!confirm('Delete rung ' + selectedRungIdx + '?')) return;
+  rungs.splice(selectedRungIdx, 1);
+  selectedRungIdx = null; selectedElIdx = null;
+  renderRungs(); markDirty();
+  log('info', 'Rung deleted');
+}
+
+// ─── INSERT INSTRUCTION ───────────────────────────────
+function insertInstruction(subtype) {
+  const typeMap = {XIC:'contact',XIO:'contact',OTE:'coil',OTL:'coil',OTU:'coil',TON:'timer',TOF:'timer',CTU:'counter',CTD:'counter',EQU:'compare',NEQ:'compare',GRT:'compare',LES:'compare'};
+  const type = typeMap[subtype] || 'contact';
+  const el = { type, subtype, tag: subtype+'_Tag', energized: false };
+  if (type==='timer') { el.preset = 5000; el.accum = 0; }
+  if (type==='counter') { el.preset = 100; el.accum = 0; }
+  if (type==='compare') { el.compareVal = 0; }
+
+  let ri = selectedRungIdx;
+  if (ri === null) {
+    rungs.push({ comment: '', elements: [el], branches: [] });
+  } else {
+    const insertAt = selectedElIdx !== null ? selectedElIdx + 1 : rungs[ri].elements.length;
+    rungs[ri].elements.splice(insertAt, 0, el);
+  }
+  renderRungs(); markDirty();
+  log('info', `${subtype} inserted`);
+}
+
+// ─── SELECT ELEMENT ───────────────────────────────────
+function selectEl(e, ri, ei, bi) {
+  e.stopPropagation();
+  selectedRungIdx = ri; selectedElIdx = ei;
+  renderRungs();
+  const elements = bi !== null && bi !== undefined ? rungs[ri]?.branches?.[bi] : rungs[ri]?.elements;
+  const el = elements?.[ei];
+  const rung = rungs[ri];
+  if (el) {
+    document.getElementById('elType').textContent = el.subtype || el.type;
+    document.getElementById('elTag').value = el.tag || '';
+    document.getElementById('elState').textContent = el.energized ? 'TRUE' : 'FALSE';
+    document.getElementById('elState').style.color = el.energized ? 'var(--accent-green)' : 'var(--text-muted)';
+    const hasTimer = el.type==='timer'||el.type==='counter';
+    document.getElementById('timerProps').style.display = hasTimer ? '' : 'none';
+    if (hasTimer) { document.getElementById('elPreset').value = el.preset||5000; document.getElementById('elAccum').textContent = el.accum||0; }
+  }
+  if (rung) {
+    document.getElementById('rungNum').textContent = String(ri).padStart(4,'0');
+    document.getElementById('rungComment').value = rung.comment || '';
+    document.getElementById('rungEnergized').textContent = rung.elements?.every(e=>e.energized) ? 'Yes' : 'No';
+  }
+}
+
+function handleEditorClick(e) {
+  if (e.target===e.currentTarget||e.target.id==='rungContainer') {
+    selectedRungIdx = null; selectedElIdx = null; renderRungs();
+  }
+}
+
+function updateSelectedTag() {
+  if (selectedRungIdx===null||selectedElIdx===null) return;
+  rungs[selectedRungIdx].elements[selectedElIdx].tag = document.getElementById('elTag').value;
+  renderRungs(); markDirty();
+}
+
+function updateSelectedPreset() {
+  if (selectedRungIdx===null||selectedElIdx===null) return;
+  rungs[selectedRungIdx].elements[selectedElIdx].preset = parseInt(document.getElementById('elPreset').value)||5000;
+  renderRungs(); markDirty();
+}
+
+function updateRungComment() {
+  if (selectedRungIdx===null) return;
+  rungs[selectedRungIdx].comment = document.getElementById('rungComment').value;
+  renderRungs(); markDirty();
+}
+
+function toggleRungNumbers() { showRungNums = !showRungNums; renderRungs(); }
+function toggleComments() { showComments = !showComments; renderRungs(); }
+
+// ─── CONTROLLER MODES ─────────────────────────────────
+function setMode(mode) {
+  controllerMode = mode;
+  const bar = document.getElementById('statusBar');
+  const modeLabel = document.getElementById('modeLabel');
+  const sbMode = document.getElementById('sbMode');
+  bar.className = 'statusbar';
+  if (mode==='run') { bar.classList.add('run'); modeLabel.textContent='Run'; sbMode.textContent='RUN'; document.getElementById('btnRun').classList.add('on'); document.getElementById('btnProg').classList.remove('on'); log('ok','Mode: RUN'); }
+  else if (mode==='program') { modeLabel.textContent='Program'; sbMode.textContent='PROGRAM'; document.getElementById('btnRun').classList.remove('on'); document.getElementById('btnProg').classList.add('on'); log('warn','Mode: PROGRAM'); }
+  else if (mode==='test') { bar.classList.add('run'); modeLabel.textContent='Test'; sbMode.textContent='TEST'; log('info','Mode: TEST'); }
+}
+
+function faultReset() {
+  log('ok', 'Fault reset executed');
+  document.getElementById('statusBar').className = 'statusbar run';
+}
+
+// ─── VIEWS ────────────────────────────────────────────
+function showLadderEditor() {
+  document.getElementById('ladderEditor').classList.add('active');
+  document.getElementById('tagEditor').classList.remove('active');
+  document.getElementById('modbusEditor').classList.remove('active');
+}
+function showTagEditor() {
+  document.getElementById('ladderEditor').classList.remove('active');
+  document.getElementById('tagEditor').classList.add('active');
+  document.getElementById('modbusEditor').classList.remove('active');
+  renderTagTable(allTags);
+}
+function showModbusEditor() {
+  document.getElementById('ladderEditor').classList.remove('active');
+  document.getElementById('tagEditor').classList.remove('active');
+  document.getElementById('modbusEditor').classList.add('active');
+  renderDeviceListFull();
+}
+function showSideTab(el, name) {
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['proj','io','mb'].forEach(n => { const s=document.getElementById(`side-${n}`); if(s) s.style.display=n===name?'':'none'; });
+}
+
+// ─── TAGS ─────────────────────────────────────────────
+function renderTagTable(tags) {
+  const tbody = document.getElementById('tagTableBody');
+  tbody.innerHTML = '';
+  tags.forEach(t => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="tname">${t.name}</td><td class="ttype">${t.type}</td><td class="tval">${t.value}</td><td><span class="tscope scope-${t.scope}">${t.scope}</span></td><td style="color:var(--text-muted)">${t.description||''}</td><td><button onclick="deleteTag('${t.id}')" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px" title="Delete">×</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function filterTags(q) { renderTagTable(allTags.filter(t => t.name.toLowerCase().includes(q.toLowerCase())||(t.description||'').toLowerCase().includes(q.toLowerCase()))); }
+async function createTag() {
+  const name = document.getElementById('newTagName').value.trim();
+  if (!name) return;
+  try {
+    const tag = await api('POST', `/projects/${currentProject.id}/tags`, { name, type: document.getElementById('newTagType').value, value: document.getElementById('newTagValue').value||'0', scope: document.getElementById('newTagScope').value, description: document.getElementById('newTagDesc').value });
+    allTags.push(tag);
+    renderTagTable(allTags);
+    document.getElementById('tagBadge').textContent = allTags.length;
+    document.getElementById('infoTags').textContent = allTags.length;
+    closeModals();
+    ['newTagName','newTagValue','newTagDesc'].forEach(id => document.getElementById(id).value='');
+    log('ok', `Tag created: ${name}`);
+  } catch(e) { document.getElementById('tagError').textContent = e.message; }
+}
+async function deleteTag(id) {
+  if (!confirm('Delete tag?')) return;
+  try {
+    await api('DELETE', `/tags/${id}`);
+    allTags = allTags.filter(t => t.id!==id);
+    renderTagTable(allTags);
+    document.getElementById('tagBadge').textContent = allTags.length;
+  } catch(e) { log('err', e.message); }
+}
+
+// ─── TEAM ─────────────────────────────────────────────
+function renderTeamList(members) {
+  const list = document.getElementById('teamList');
+  list.innerHTML = '';
+  members.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'tree-item';
+    item.innerHTML = `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>${m.name}<span class="tree-badge">${m.role}</span>`;
+    list.appendChild(item);
+  });
+}
+async function inviteMember() {
+  const email = document.getElementById('inviteEmail').value.trim();
+  if (!email) return;
+  try {
+    await api('POST', `/projects/${currentProject.id}/invite`, { email, role: document.getElementById('inviteRole').value });
+    closeModals();
+    document.getElementById('inviteEmail').value = '';
+    log('ok', `Invited ${email}`);
+    const proj = await api('GET', `/projects/${currentProject.id}`);
+    renderTeamList(proj.members||[]);
+  } catch(e) { document.getElementById('inviteError').textContent = e.message; }
+}
+
+// ─── MODBUS DEVICES ───────────────────────────────────
+function renderDeviceSidebar() {
+  const list = document.getElementById('mbDeviceList');
+  const ioList = document.getElementById('ioDeviceList');
+  list.innerHTML = ''; ioList.innerHTML = '';
+  if (!allDevices.length) {
+    list.innerHTML = '<div style="padding:4px 16px;font-size:11px;color:var(--text-muted)">No devices added</div>';
+    return;
+  }
+  allDevices.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'tree-item';
+    item.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${d.connected?'var(--accent-green)':'var(--border)'};flex-shrink:0"></span>${d.name}<span class="tree-badge ${d.connected?'green':''}${d.error?'red':''}">${d.connected?'ON':'OFF'}</span>`;
+    item.onclick = () => { showModbusEditor(); selectDevice(d.id); };
+    list.appendChild(item);
+    ioList.appendChild(item.cloneNode(true));
+  });
+  const connected = allDevices.filter(d=>d.connected).length;
+  document.getElementById('sbDevices').textContent = connected ? `${connected} device${connected>1?'s':''} online` : 'No devices online';
+}
+
+function renderDeviceListFull() {
+  const container = document.getElementById('deviceListFull');
+  container.innerHTML = '';
+  if (!allDevices.length) {
+    container.innerHTML = '<div style="padding:16px;font-size:12px;color:var(--text-muted);text-align:center">No devices configured. Add a Modbus TCP device to connect to a real PLC.</div>';
+    return;
+  }
+  allDevices.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'mb-device';
+    row.innerHTML = `
+      <div class="mb-led ${d.connected?'on':d.error?'err':''}"></div>
+      <div class="mb-device-name">${d.name}</div>
+      <div class="mb-device-host">${d.host}:${d.port} · Unit ${d.unit_id} · ${d.protocol}</div>
+      <button class="mb-connect-btn ${d.connected?'connected':''}" onclick="${d.connected?`disconnectDevice('${d.id}')`:`connectDevice('${d.id}')`}">
+        ${d.connected?'Disconnect':'Connect'}
+      </button>
+      <button onclick="selectDevice('${d.id}')" style="padding:3px 10px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--text-secondary);font-size:10px;cursor:pointer;margin-left:4px" ${!d.connected?'disabled':''}>Monitor</button>
+      <button onclick="deleteDevice('${d.id}')" style="padding:3px 8px;border:none;background:none;color:var(--text-muted);cursor:pointer;font-size:14px">×</button>`;
+    container.appendChild(row);
+  });
+}
+
+async function addDevice() {
+  const name = document.getElementById('devName').value.trim();
+  const host = document.getElementById('devHost').value.trim();
+  if (!name||!host) return;
+  try {
+    const device = await api('POST', `/projects/${currentProject.id}/devices`, {
+      name, host,
+      port: parseInt(document.getElementById('devPort').value)||502,
+      unit_id: parseInt(document.getElementById('devUnitId').value)||1,
+      protocol: document.getElementById('devProtocol').value
+    });
+    allDevices.push(device);
+    closeModals();
+    renderDeviceSidebar();
+    renderDeviceListFull();
+    log('ok', `Device added: ${name} (${host})`);
+  } catch(e) { alert(e.message); }
+}
+
+async function connectDevice(id) {
+  const d = allDevices.find(x=>x.id===id);
+  log('info', `Connecting to ${d?.name} (${d?.host}:${d?.port})...`);
+  try {
+    await api('POST', `/devices/${id}/connect`);
+    const idx = allDevices.findIndex(x=>x.id===id);
+    if (idx>=0) allDevices[idx].connected = true;
+    renderDeviceSidebar(); renderDeviceListFull();
+    log('ok', `Connected to ${d?.name}`);
+  } catch(e) {
+    log('err', `Connection failed: ${e.message}`);
+    const idx = allDevices.findIndex(x=>x.id===id);
+    if (idx>=0) { allDevices[idx].connected = false; allDevices[idx].error = e.message; }
+    renderDeviceSidebar(); renderDeviceListFull();
+  }
+}
+
+async function disconnectDevice(id) {
+  await api('POST', `/devices/${id}/disconnect`);
+  const idx = allDevices.findIndex(x=>x.id===id);
+  if (idx>=0) allDevices[idx].connected = false;
+  if (activeDeviceId===id) { stopScan(); document.getElementById('mbReadSection').style.display='none'; }
+  renderDeviceSidebar(); renderDeviceListFull();
+  log('info', 'Device disconnected');
+}
+
+async function deleteDevice(id) {
+  if (!confirm('Remove this device?')) return;
+  await api('DELETE', `/devices/${id}`);
+  allDevices = allDevices.filter(d=>d.id!==id);
+  renderDeviceSidebar(); renderDeviceListFull();
+  log('info', 'Device removed');
+}
+
+function selectDevice(id) {
+  const d = allDevices.find(x=>x.id===id);
+  if (!d||!d.connected) { log('warn','Connect to device first'); return; }
+  activeDeviceId = id;
+  document.getElementById('mbReadSection').style.display = '';
+  document.getElementById('mbActiveDeviceName').textContent = `${d.name} (${d.host})`;
+  renderCoilReadout([]);
+  renderRegReadout([]);
+  log('info', `Monitoring: ${d.name}`);
+}
+
+function renderCoilReadout(values) {
+  const container = document.getElementById('coilReadout');
+  container.innerHTML = '';
+  for (let i=0; i<16; i++) {
+    const val = values[i];
+    const row = document.createElement('div');
+    row.className = 'mb-read-row';
+    row.innerHTML = `<span class="mb-addr">%Q${i}</span><div class="mb-coil-led ${val?'on':''}" title="Click to toggle" onclick="quickWriteCoil(${i},${val?0:1})"></div><span style="font-family:var(--font-code);font-size:10px;color:${val?'var(--accent-green)':'var(--text-muted)'};margin-left:4px">${val===undefined?'—':val?'TRUE':'FALSE'}</span>`;
+    container.appendChild(row);
+  }
+}
+
+function renderRegReadout(values) {
+  const container = document.getElementById('regReadout');
+  container.innerHTML = '';
+  for (let i=0; i<16; i++) {
+    const val = values[i];
+    const row = document.createElement('div');
+    row.className = 'mb-read-row';
+    row.innerHTML = `<span class="mb-addr">%MW${i}</span><span class="mb-reg-val">${val===undefined?'—':val}</span><span style="font-size:9px;color:var(--text-muted);margin-left:4px">${val===undefined?'':'(0x'+((val||0).toString(16).toUpperCase().padStart(4,'0'))+')'}</span>`;
+    container.appendChild(row);
+  }
+}
+
+async function startScan() {
+  if (!activeDeviceId) { log('warn','Select a device first'); return; }
+  stopScan();
+  log('ok', 'Live scan started');
+  scanInterval = setInterval(async () => {
+    try {
+      const result = await api('POST', `/devices/${activeDeviceId}/scan`, { coilStart:0, coilCount:16, regStart:0, regCount:16 });
+      renderCoilReadout(result.coils||[]);
+      renderRegReadout(result.registers||[]);
+    } catch(e) { log('err','Scan error: '+e.message); stopScan(); }
+  }, 1000);
+}
+
+function stopScan() {
+  if (scanInterval) { clearInterval(scanInterval); scanInterval = null; log('info','Scan stopped'); }
+}
+
+async function quickWriteCoil(addr, val) {
+  if (!activeDeviceId) return;
+  try {
+    await api('POST', `/devices/${activeDeviceId}/write/coil`, { address: addr, value: !!val });
+    log('ok', `Coil %Q${addr} → ${val?'TRUE':'FALSE'}`);
+  } catch(e) { log('err', e.message); }
+}
+
+async function writeCoil() {
+  if (!activeDeviceId) { log('warn','Connect to a device first'); return; }
+  const addr = parseInt(document.getElementById('writeCoilAddr').value)||0;
+  const val = parseInt(document.getElementById('writeCoilVal').value);
+  try {
+    await api('POST', `/devices/${activeDeviceId}/write/coil`, { address: addr, value: !!val });
+    log('ok', `Written coil ${addr} = ${val?'TRUE':'FALSE'}`);
+  } catch(e) { log('err', e.message); }
+}
+
+async function writeRegister() {
+  if (!activeDeviceId) { log('warn','Connect to a device first'); return; }
+  const addr = parseInt(document.getElementById('writeRegAddr').value)||0;
+  const val = parseInt(document.getElementById('writeRegVal').value)||0;
+  try {
+    await api('POST', `/devices/${activeDeviceId}/write/register`, { address: addr, value: val });
+    log('ok', `Written register ${addr} = ${val}`);
+  } catch(e) { log('err', e.message); }
+}
+
+// ─── LOG ──────────────────────────────────────────────
+function log(level, msg) {
+  const c = document.getElementById('outputLog');
+  const line = document.createElement('div');
+  line.className = `log-line log-${level}`;
+  const labels = {info:'[INFO] ',warn:'[WARN] ',err:'[ERROR]',ok:'[OK]   '};
+  line.innerHTML = `<span class="log-time">${new Date().toTimeString().slice(0,8)}</span><span class="log-level">${labels[level]||''}</span><span class="log-msg">${msg}</span>`;
+  c.appendChild(line); c.scrollTop = c.scrollHeight;
+}
+
+// ─── UTILS ────────────────────────────────────────────
+function timeAgo(d) {
+  if (!d) return 'never';
+  const diff = Date.now() - new Date(d).getTime();
+  if (diff<60000) return 'just now';
+  if (diff<3600000) return Math.floor(diff/60000)+'m ago';
+  if (diff<86400000) return Math.floor(diff/3600000)+'h ago';
+  return Math.floor(diff/86400000)+'d ago';
+}
+setInterval(() => { document.getElementById('clockDisplay').textContent = new Date().toLocaleTimeString(); }, 1000);
+document.getElementById('clockDisplay').textContent = new Date().toLocaleTimeString();
+setInterval(() => { document.getElementById('scanTime').textContent = (Math.random()*1.5+1.8).toFixed(1); }, 1500);
+
+// ─── KEYBOARD SHORTCUTS ───────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==='s') { e.preventDefault(); saveCurrentProgram(); }
+  if ((e.ctrlKey||e.metaKey) && e.key==='Enter') { e.preventDefault(); addRung(); }
+  if (e.key==='Delete' && selectedRungIdx!==null && document.activeElement.tagName!=='INPUT') deleteSelectedRung();
+});
+
+// ─── INIT ─────────────────────────────────────────────
+if (token && currentUser) showDashboard();
+else document.getElementById('authScreen').style.display = 'flex';
+</script>
+</body>
+</html>
